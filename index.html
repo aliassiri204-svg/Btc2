@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070b16"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>عقل البيتكوين</title>
+<title>عقل العملات</title>
 <style>
 :root{color-scheme:dark;--bg:#070b16;--card:#0d1324;--line:#1e2a45;--fg:#e8edf7;--dim:#8793ad;--teal:#45c9ac;--pink:#e0709a;--vio:#a48cf0;--gold:#d9b66a;--blue:#6ea8fe;--mono:ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}
@@ -31,8 +31,9 @@ h1{margin:0;font-size:23px;color:var(--blue)}h1 span{color:var(--fg)}
 .node{position:relative;text-align:center;width:16.6%;font-size:10px;color:var(--dim)}
 .node i{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--k);background:var(--card);color:var(--k);font-style:normal;font-size:17px;transition:.25s}
 .node.on i{transform:scale(1.18);box-shadow:0 0 18px var(--k)}.node b{display:block;color:var(--k)}
-.tape{display:flex;gap:7px;overflow:hidden;margin-bottom:12px;direction:ltr}
-.tick{flex:0 0 94px;border:1px solid var(--line);border-radius:9px;padding:4px 7px;font:11px var(--mono)}
+.tape{display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;direction:ltr}
+.tick{flex:0 0 96px;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font:12px var(--mono);background:var(--card);color:var(--fg);text-align:left;cursor:pointer}.tick.on{border-color:var(--teal);box-shadow:0 0 12px -3px var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 3px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--dim);font-size:11px}tr[data-c]{cursor:pointer}tr.on{background:#16213d}
 .rule{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
 .rule i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;margin-inline-end:7px;font-size:11px;background:#1b2440}
 .rule.ok i{background:var(--teal);color:#062018}.rule.no i{background:var(--pink);color:#2a0714}
@@ -51,33 +52,47 @@ svg{width:100%;display:block;direction:ltr}
 </style></head><body><main>
 <header class="c">
 <button id="play" aria-label="إيقاف أو تشغيل الحركة">❚❚</button>
-<div><h1>عقل <span>البيتكوين</span></h1><div id="st">جاري تحميل الأسعار...</div><span class="chip" id="task">-</span></div>
+<div><h1>عقل <span>العملات</span></h1><div id="st">جاري تحميل الأسعار...</div><span class="chip" id="task">-</span></div>
 <div class="bal"><div id="eq">-</div><div class="note" id="since">رصيد وهمي</div><div><span id="nt">0</span> صفقات · <span style="color:var(--teal)"><span id="nw">0</span> رابحة</span> · <span style="color:var(--pink)"><span id="nl">0</span> خاسرة</span></div>
 <svg viewBox="0 0 160 26" style="width:160px"><polyline id="spark" fill="none" stroke="#45c9ac" stroke-width="1.5"/></svg></div>
 </header>
 <div class="tabs"><button id="tLive" class="on">● مباشر الآن</button><button id="tRep">⏪ إعادة آخر سنة</button></div>
+<section class="c"><div class="h"><span>السوق · اضغط على عملة</span><span>حساب مستقل لكل عملة</span></div><div style="overflow-x:auto"><table><thead><tr><th>العملة</th><th>السعر</th><th>الخطر</th><th>القرار</th><th>الحساب</th></tr></thead><tbody id="market"></tbody></table></div></section>
+<section class="c" id="whales">
+<div class="h"><span>🐋 رادار الحيتان · ١٥ عملة</span><span id="wsSt">جاري الاتصال...</span></div>
+<div class="note">صفقة "كبيرة": من ٥٠٠ ألف$ في BTC، و٣٠٠ ألف$ في ETH، و١٥٠ ألف$ في BNB وSOL وXRP، و٧٥ ألف$ في الباقي.</div>
+<div class="right two" style="margin-top:8px">
+<div><div class="h"><span>آخر الصفقات الكبيرة</span></div><div id="wFeed"></div></div>
+<div><div class="h"><span>صافي الحيتان · آخر ٥ دقائق</span></div><div id="wFlow"></div></div></div>
+<div class="h" style="margin-top:12px"><span>حساب "اتبع الحوت" الوهمي</span><b class="n" id="wEq" style="font-size:18px;color:var(--fg)">$1,000.00</b></div>
+<div class="note">يدخل بـ ١٠٪ من الحساب إذا ظهرت ٣ مشتريات كبيرة على الأقل خلال ٥ دقائق وكان الشراء ضعف البيع. يخرج عند ربح ٤٪ أو خسارة ٢٪ أو بعد ساعة. ٣ مراكز كحد أقصى.</div>
+<div id="wPos"></div><div id="wStats" style="margin-top:6px"></div><div id="wLog"></div>
+<p class="note">لا نعرف من وراء الصفقة. قد يكون الحوت يبيع في مكان آخر، أو يشتري ليجرّ الناس ثم يبيع عليهم. هذه القواعد لم تُختبر. على الآيفون يتوقف الرادار عندما تغادر الصفحة، فقد يتأخر الخروج وتكبر الخسارة.</p>
+</section>
 <div class="grid">
 <div class="agents" id="agents"></div>
 <div class="right">
 <section class="c"><div class="h"><span>التدفق المباشر · كل وكيل له مهمة</span><span class="n" id="clock"></span></div>
 <div class="tape" id="tape"></div><div class="flow" id="flow"><span id="dot"></span></div></section>
 <div class="right two">
-<section class="c"><div class="h"><span>المرشّح · ٦ قواعد صارمة</span><span class="chip">BTC/USDT</span></div><div id="rules"></div><div class="verdict" id="verdict">-</div></section>
+<section class="c"><div class="h"><span>المرشّح · ٦ قواعد صارمة</span><span class="chip" id="pair">BTC/USDT</span></div><div id="rules"></div><div class="verdict" id="verdict">-</div></section>
 <section class="c"><div class="h"><span>المحلّل · قياسات السوق</span></div><div class="an"><div id="bars"></div>
 <div style="text-align:center"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1b2440" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="40" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 252" transform="rotate(-90 50 50)"/><text id="score" x="50" y="59" text-anchor="middle" font-size="26" font-weight="800" fill="#e8edf7">-</text></svg><div class="note">قواعد متحققة</div></div></div></section>
 </div>
 <section class="c"><div class="h"><span>المنفّذ + المخاطر · المركز</span><span id="posTag" class="chip">-</span></div><svg id="chart" viewBox="0 0 340 150"></svg><div id="pos"></div></section>
 <div class="right two">
 <section class="c"><div class="h"><span>الإحصاءات</span><span>مال وهمي</span></div><div id="stats"></div></section>
-<section class="c"><div class="h"><span class="n">$ tail -f btc.log</span><span id="lines"></span></div><div id="term"></div></section>
+<section class="c"><div class="h"><span class="n">$ tail -f coins.log</span><span id="lines"></span></div><div id="term"></div></section>
 </div></div></div>
-<p class="note">أسعار Binance العامة. المال وهمي ولا تُرسل أي أوامر لأي منصة. الاحتمالات تقديرات نموذج وليست نصيحة مالية، ولم يثبت أن هذه القواعد تربح. يعمل والصفحة مفتوحة فقط.</p>
-<div><button class="reset" id="rs">ابدأ السجل المباشر من جديد</button> <button class="reset" id="rsok" hidden>تأكيد المسح</button></div>
+<p class="note">أسعار Binance العامة. المال وهمي ولا تُرسل أي أوامر لأي منصة. الاحتمالات تقديرات نموذج وليست نصيحة مالية، ولم يثبت أن هذه القواعد تربح. يعمل والصفحة مفتوحة فقط. العملات الرقمية تتحرك معاً غالباً، فتعددها لا يعني توزيع الخطر.</p>
+<div><button class="reset" id="rs">امسح كل الحسابات الوهمية وابدأ من جديد</button> <button class="reset" id="rsok" hidden>تأكيد المسح</button></div>
 </main>
 <script>
 const $=i=>document.getElementById(i);
 const C={risk:.02,max:.5,crash:.05,daily:.03,dd:.15,band:.05,fee:.001,slip:.0005,move:.08,cash:1000};
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+const COINS=['BTC','ETH','BNB','SOL','XRP','ADA'];
+const px=x=>money(x,x>=1000?0:x>=1?2:4);
 const money=(x,d=0)=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=(x,d=1)=>(x*100).toFixed(d)+'%';
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path,{cache:'no-store'});if(r.ok)return await r.json();err=r.status}catch(e){err=e}}throw err}
@@ -114,14 +129,17 @@ function engine(S,M,price,day){let eq=S.cash+S.btc*price,act='';const target=lim
   else{act=target?'تخفيف':'بيع';const q=target?Math.min(-delta/price,S.btc):S.btc;S.btc-=q;S.cash+=q*price*(1-C.slip)*(1-C.fee)}
   eq=S.cash+S.btc*price;let pnl=null;
   if(act==='بيع'){if(S.entryEq){pnl=eq-S.entryEq;pnl>0?S.w++:S.l++}S.entry=S.entryEq=null}
-  S.trades.push([day,act,Math.round(price),why,pnl])}
+  S.trades.push([day,act,price,why,pnl])}
  S.last=eq;return{eq,act,why,ok:[...M.ok,!S.blocked,!S.halted],w:S.btc*price/eq}}
-/* الحالة */
-let live=fresh(new Date().toISOString().slice(0,10));
-try{const s=JSON.parse(localStorage.getItem('btcbrain'));if(s&&s.trades)live=Object.assign(live,s)}catch(e){}
-const save=()=>{try{localStorage.setItem('btcbrain',JSON.stringify(live))}catch(e){}};
-let mode='live',kl=null,M=null,price=null,view=null,rep=null,paused=false,k=0,busy=false,lines=0,checks=0;
-const A=[['الماسح','يقرأ سعر BTC','⌕','--teal','SCAN'],['المرشّح','يرفض ما يخالف القواعد','▽','--pink','CHECK'],['المحلّل','يقيس السوق والخطر','▮','--vio','SCORE'],['المنفّذ','يشتري ويبيع','⚡','--teal','TRADE'],['المخاطر','يحرس رأس المال','⛨','--gold','GUARD'],['المسجّل','يكتب كل شيء','≡','--blue','WRITE']];
+/* الحالة: حساب وهمي لكل عملة */
+const KEY=c=>c==='BTC'?'btcbrain':'btcbrain_'+c;
+const today=()=>new Date().toISOString().slice(0,10);
+function load(c){let s=fresh(today());try{const x=JSON.parse(localStorage.getItem(KEY(c)));if(x&&x.trades)s=Object.assign(s,x)}catch(e){}return s}
+const lives=Object.fromEntries(COINS.map(c=>[c,load(c)]));
+const save=c=>{try{localStorage.setItem(KEY(c),JSON.stringify(lives[c]))}catch(e){}};
+let cur='BTC';const D={},views={};
+let mode='live',view=null,rep=null,paused=false,k=0,busy=false,lines=0,checks=0;
+const A=[['الماسح','يقرأ أسعار العملات','⌕','--teal','SCAN'],['المرشّح','يرفض ما يخالف القواعد','▽','--pink','CHECK'],['المحلّل','يقيس السوق والخطر','▮','--vio','SCORE'],['المنفّذ','يشتري ويبيع','⚡','--teal','TRADE'],['المخاطر','يحرس رأس المال','⛨','--gold','GUARD'],['المسجّل','يكتب كل شيء','≡','--blue','WRITE']];
 $('agents').innerHTML=A.map((a,i)=>`<div class="a" id="a${i}" style="--k:var(${a[3]})"><span class="st" id="as${i}">IDLE</span><b>${a[0]}</b><p>${a[1]}</p><p class="v" id="av${i}">-</p><p id="ab${i}">-</p></div>`).join('');
 $('flow').insertAdjacentHTML('beforeend',A.map((a,i)=>`<div class="node" id="n${i}" style="--k:var(${a[3]})"><i>${a[2]}</i><b>${a[0]}</b><span id="nv${i}">-</span></div>`).join(''));
 function term(tag,color,text){const t=$('term');t.insertAdjacentHTML('beforeend',`<div><span class="n" style="color:var(--dim)">${view.stamp}</span> <b style="color:var(${color})">${tag}</b> ${text}</div>`);while(t.children.length>11)t.firstChild.remove();$('lines').textContent='سطر '+(++lines)}
@@ -132,61 +150,114 @@ function paint(){const v=view,S=v.S,r=v.r,m=v.M,p=m.p,passed=r.ok.filter(Boolean
  const h=S.hist,lo=Math.min(...h),hi=Math.max(...h);$('spark').setAttribute('points',h.map((x,i)=>(i*160/Math.max(h.length-1,1))+','+(hi>lo?23-(x-lo)/(hi-lo)*20:13)).join(' '));
  const risk=p>C.crash?'خطير':p>.01?'انتبه':'هادئ';
  const val=['متوسط ٢٠ '+(m.up?'فوق':'تحت')+' ١٠٠',passed+' من ٦ قواعد',`خطر ${risk} ${pc(p)}`,'حد أقصى ٥٠٪ من الرصيد','يومي ٣٪ · كلي ١٥٪','كل قرار بسببه'];
- const sub=[money(v.price),r.ok[0]&&passed===6?'مرّ كل شيء':'رُفض: '+(6-passed),'ES ٩٩٪: '+pc(m.es),r.w>.001?'في BTC: '+pc(r.w,0):'بلا مركز',S.halted?'موقوف':S.blocked?'متوقف اليوم':'يعمل',S.trades.length+' صفقة مسجلة'];
+ const sub=[cur+' '+px(v.price),r.ok[0]&&passed===6?'مرّ كل شيء':'رُفض: '+(6-passed),'ES ٩٩٪: '+pc(m.es),r.w>.001?'في '+cur+': '+pc(r.w,0):'بلا مركز',S.halted?'موقوف':S.blocked?'متوقف اليوم':'يعمل',S.trades.length+' صفقة مسجلة'];
  val.forEach((x,i)=>{$('av'+i).textContent=x;$('ab'+i).textContent=sub[i]});
- [money(v.price),passed+'/6',pc(p),S.trades.length,S.halted?'قف':'✓',lines].forEach((x,i)=>$('nv'+i).textContent=x);
+ [px(v.price),passed+'/6',pc(p),S.trades.length,S.halted?'قف':'✓',lines].forEach((x,i)=>$('nv'+i).textContent=x);
  $('rules').innerHTML=RULES.map((t,i)=>`<div class="rule ${r.ok[i]?'ok':'no'}"><span><i>${r.ok[i]?'✓':'✕'}</i>${t}</span></div>`).join('');
  const vd=$('verdict');vd.style.setProperty('--k',passed===6?'var(--teal)':'var(--pink)');vd.textContent=passed===6?'نجح ← يمرّ إلى المنفّذ':'مرفوض: '+r.why;
  const bars=[['قوة الاتجاه',(m.gap*100).toFixed(1)+'%',50+m.gap*250],['الزخم',(m.hist*100).toFixed(2)+'%',50+m.hist*2500],['RSI',m.rsi.toFixed(0),m.rsi],['خطر الانهيار',pc(p),p*1000],['الحجم المقترح',pc(m.target,0),m.target*200]];
  $('bars').innerHTML=bars.map(b=>`<div class="row"><span>${b[0]}</span><span class="n">${b[1]}</span></div><div class="bar"><span style="width:${Math.max(2,Math.min(100,b[2]))}%"></span></div>`).join('');
  $('arc').setAttribute('stroke-dasharray',(passed/6*251)+' 252');$('arc').setAttribute('stroke',passed===6?'#45c9ac':'#e0709a');$('score').textContent=passed+'/6';
  const s=v.series,mn=Math.min(...s,...(S.entry?[S.entry]:[])),mx=Math.max(...s,...(S.entry?[S.entry]:[])),Y=x=>138-(x-mn)/(mx-mn||1)*124,col=s[s.length-1]>=s[0]?'#45c9ac':'#e0709a',pts=s.map((x,i)=>(4+i*(272/(s.length-1)))+','+Y(x)).join(' ');
- $('chart').innerHTML=`<polygon fill="${col}" opacity=".13" points="4,146 ${pts} 276,146"/><polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/><circle cx="276" cy="${Y(s[s.length-1])}" r="4" fill="${col}"/>`+(S.entry?`<line x1="4" x2="276" y1="${Y(S.entry)}" y2="${Y(S.entry)}" stroke="#d9b66a" stroke-dasharray="5 4"/><text x="282" y="${Y(S.entry)+3}" font-size="9" fill="#d9b66a">entry</text>`:'')+`<text x="282" y="14" font-size="9" fill="#8793ad">${money(mx)}</text><text x="282" y="146" font-size="9" fill="#8793ad">${money(mn)}</text>`;
+ $('chart').innerHTML=`<polygon fill="${col}" opacity=".13" points="4,146 ${pts} 276,146"/><polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/><circle cx="276" cy="${Y(s[s.length-1])}" r="4" fill="${col}"/>`+(S.entry?`<line x1="4" x2="276" y1="${Y(S.entry)}" y2="${Y(S.entry)}" stroke="#d9b66a" stroke-dasharray="5 4"/><text x="282" y="${Y(S.entry)+3}" font-size="9" fill="#d9b66a">entry</text>`:'')+`<text x="282" y="14" font-size="9" fill="#8793ad">${px(mx)}</text><text x="282" y="146" font-size="9" fill="#8793ad">${px(mn)}</text>`;
  $('posTag').textContent=r.w>.001?'مركز مفتوح':'بلا مركز · ينتظر';
- $('pos').innerHTML=r.w>.001&&S.entry?`<div class="row"><span>الدخول</span><span class="n">${money(S.entry)}</span></div><div class="row"><span>الحجم</span><span class="n">${pc(r.w,0)}</span></div><div class="row"><span>تغير السعر منذ الدخول</span><b class="n" style="color:var(${v.price>=S.entry?'--teal':'--pink'})">${pc(v.price/S.entry-1,2)}</b></div>`:`<div class="note">آخر ٩٠ يوماً. السبب الآن: ${r.why}</div>`;
+ $('pos').innerHTML=r.w>.001&&S.entry?`<div class="row"><span>الدخول</span><span class="n">${px(S.entry)}</span></div><div class="row"><span>الحجم</span><span class="n">${pc(r.w,0)}</span></div><div class="row"><span>تغير السعر منذ الدخول</span><b class="n" style="color:var(${v.price>=S.entry?'--teal':'--pink'})">${pc(v.price/S.entry-1,2)}</b></div>`:`<div class="note">آخر ٩٠ يوماً. السبب الآن: ${r.why}</div>`;
  const pn=S.trades.map(t=>t[4]).filter(x=>x!=null),cash=x=>(x<0?'-':'+')+money(Math.abs(x),2);
  $('stats').innerHTML=[[mode==='live'?'فحوص منذ فتح الصفحة':'أيام مرّت',v.count],['صفقات مغلقة',S.w+S.l],['رابحة / خاسرة',S.w+' / '+S.l],['أفضل صفقة',pn.length?cash(Math.max(...pn)):'-'],['أسوأ صفقة',pn.length?cash(Math.min(...pn)):'-'],['أعلى رصيد',money(S.peak,2)],['التراجع من القمة',pc(1-r.eq/S.peak)]].map(x=>`<div class="row"><span>${x[0]}</span><b class="n">${x[1]}</b></div>`).join('')}
 /* الحركة: كل خطوة وكيل */
 function logStep(i){const v=view,r=v.r,m=v.M,n=r.ok.filter(Boolean).length;
- if(i===0)term('SCAN','--teal','BTC '+money(v.price));
+ if(i===0)term('SCAN','--teal',cur+' '+px(v.price));
  if(i===1)term(n===6?'PASS':'KILL',n===6?'--teal':'--pink',n===6?'٦ من ٦ قواعد':r.why);
  if(i===2)term('SCORE','--vio','خطر '+pc(m.p)+' · حجم '+pc(m.target,0));
- if(i===3)term(r.act?'ENTER':'HOLD',r.act==='بيع'||r.act==='تخفيف'?'--pink':'--teal',r.act?r.act+' عند '+money(v.price):'لا تغيير')}
+ if(i===3)term(r.act?'ENTER':'HOLD',r.act==='بيع'||r.act==='تخفيف'?'--pink':'--teal',r.act?r.act+' '+cur+' عند '+px(v.price):'لا تغيير')}
 const NAMES=['يقرأ السعر','يطبّق القواعد','يقيس الخطر','ينفّذ','يفحص الحدود','يكتب السجل'];
 function anim(){if(!view||paused)return;
  if(mode==='rep'&&k===0&&!nextDay())return;
  A.forEach((a,i)=>{$('a'+i).classList.toggle('on',i===k);$('n'+i).classList.toggle('on',i===k);$('as'+i).textContent=i===k?a[4]:'IDLE'});
  $('dot').style.right=`calc(${(k+.5)*16.66}% - 5px)`;$('task').textContent=A[k][0]+' · '+NAMES[k];
- if(mode==='live'||view.r.act)logStep(k);else if(k===0)term('DAY','--dim','BTC '+money(view.price)+' · خطر '+pc(view.M.p));
+ if(mode==='live'||view.r.act)logStep(k);else if(k===0)term('DAY','--dim',cur+' '+px(view.price)+' · خطر '+pc(view.M.p));
  k=(k+1)%6}
-/* المباشر */
-async function refresh(){if(busy)return;busy=true;
- try{const day=new Date().toISOString().slice(0,10);
-  if(!kl||kl.day!==day){const rows=(await get('/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000')).filter(r=>r[6]<Date.now());
-   if(new Date(rows[rows.length-1][0]).toISOString().slice(0,10)!==new Date(Date.now()-864e5).toISOString().slice(0,10))throw 'stale';
-   kl={day,close:rows.map(r=>+r[4]),dates:rows.map(r=>new Date(r[0]).toISOString().slice(0,10))};M=measure(analyze(kl.close))}
-  price=+(await get('/api/v3/ticker/price?symbol=BTCUSDT')).price;
-  const r=engine(live,M,price,day);live.hist=(live.hist||[]).concat(r.eq).slice(-120);save();checks++;
-  if(mode==='live'){const stamp=new Date().toLocaleTimeString('en-GB');view={S:live,r,M,price,series:kl.close.slice(-89).concat(price),stamp,count:checks};
-   $('st').textContent='● يعمل مباشرة · '+stamp;$('clock').textContent=stamp;tape(kl.dates.length-1);paint()}}
- catch(e){if(mode==='live')$('st').textContent='تعذر جلب الأسعار، أعيد المحاولة...'}
- busy=false}
-function tape(end){$('tape').innerHTML=[...Array(12).keys()].map(j=>{const i=end-j,c=kl.close[i]/kl.close[i-1]-1;return `<div class="tick">${kl.dates[i].slice(5)}<br><span style="color:var(${c>=0?'--teal':'--pink'})">${c>=0?'+':''}${pc(c)}</span></div>`}).join('')}
-/* إعادة العرض: نفس المحرك على آخر ٣٦٥ يوماً */
-function startReplay(){const i=kl.close.length-365;rep={i,S:fresh(kl.dates[i]),n:0}}
-function nextDay(){const i=rep.i;if(i>=kl.close.length){$('st').textContent='انتهت الإعادة. اضغط ⏪ لتبدأ من جديد';return false}
+/* المباشر: كل العملات */
+async function candles(c,day){if(D[c]&&D[c].day===day)return;
+ const rows=(await get('/api/v3/klines?symbol='+c+'USDT&interval=1d&limit=1000')).filter(r=>r[6]<Date.now());
+ if(new Date(rows[rows.length-1][0]).toISOString().slice(0,10)!==new Date(Date.now()-864e5).toISOString().slice(0,10))throw 'stale';
+ const close=rows.map(r=>+r[4]);D[c]={day,close,dates:rows.map(r=>new Date(r[0]).toISOString().slice(0,10)),M:measure(analyze(close))}}
+async function refresh(){if(busy)return;busy=true;const day=today();checks++;
+ await Promise.all(COINS.map(async c=>{try{await candles(c,day);
+   const price=+(await get('/api/v3/ticker/price?symbol='+c+'USDT')).price,d=D[c],S=lives[c],r=engine(S,d.M,price,day);
+   S.hist=(S.hist||[]).concat(r.eq).slice(-120);save(c);
+   views[c]={S,r,M:d.M,price,series:d.close.slice(-89).concat(price),stamp:new Date().toLocaleTimeString('en-GB'),count:checks}}
+  catch(e){delete views[c]}}));
+ market();if(mode==='live')showLive();busy=false}
+function showLive(){const v=views[cur];if(!v){view=null;$('st').textContent='تعذر جلب أسعار '+cur+'، أعيد المحاولة...';return}
+ view=v;$('st').textContent='● '+cur+' مباشر · '+v.stamp;$('clock').textContent=v.stamp;paint()}
+function market(){$('tape').innerHTML=COINS.map(c=>{const v=views[c];if(!v)return `<button class="tick" data-c="${c}">${c}<br>...</button>`;
+   const ch=v.price/D[c].close[D[c].close.length-1]-1;return `<button class="tick${c===cur?' on':''}" data-c="${c}"><b>${c}</b> <span style="color:var(${ch>=0?'--teal':'--pink'})">${ch>=0?'+':''}${pc(ch)}</span><br>${px(v.price)}</button>`}).join('');
+ $('market').innerHTML=COINS.map(c=>{const v=views[c];if(!v)return `<tr data-c="${c}"><td>${c}</td><td colspan="4">تعذر الجلب</td></tr>`;
+   const p=v.M.p;return `<tr data-c="${c}" class="${c===cur?'on':''}"><td><b>${c}</b></td><td class="n">${px(v.price)}</td><td style="color:var(${p>C.crash?'--pink':p>.01?'--gold':'--teal'})">${pc(p)}</td><td>${v.r.w>.001?'مالك '+pc(v.r.w,0):'ينتظر'}</td><td class="n">${money(v.r.eq)}</td></tr>`}).join('')}
+function pick(e){const t=e.target.closest('[data-c]');if(!t)return;cur=t.dataset.c;$('pair').textContent=cur+'/USDT';market();setMode(mode)}
+$('tape').onclick=pick;$('market').onclick=pick;
+/* إعادة العرض: نفس المحرك على آخر ٣٦٥ يوماً للعملة المختارة */
+function startReplay(){const i=D[cur].close.length-365;rep={i,S:fresh(D[cur].dates[i]),n:0}}
+function nextDay(){const kl=D[cur],i=rep.i;if(i>=kl.close.length){$('st').textContent='انتهت الإعادة. اضغط ⏪ لتبدأ من جديد';return false}
  const m=measure(analyze(kl.close.slice(Math.max(0,i-999),i+1))),p=kl.close[i],day=kl.dates[i],r=engine(rep.S,m,p,day);
  rep.S.hist=rep.S.hist.concat(r.eq).slice(-120);rep.i++;rep.n++;
  view={S:rep.S,r,M:m,price:p,series:kl.close.slice(i-89,i+1),stamp:day.slice(5),count:rep.n};
- $('st').textContent='⏪ إعادة الماضي · '+day;$('clock').textContent=day;tape(i);paint();return true}
+ $('st').textContent='⏪ '+cur+' · إعادة الماضي · '+day;$('clock').textContent=day;paint();return true}
 let timer=setInterval(anim,700);
-function setMode(x){if(x==='rep'&&!kl)return;mode=x;k=0;lines=0;$('term').innerHTML='';
+function setMode(x){if(x==='rep'&&!(D[cur]&&D[cur].close.length>500)){$('st').textContent='لا توجد بيانات كافية لإعادة '+cur;return}mode=x;k=0;lines=0;$('term').innerHTML='';
  $('tLive').classList.toggle('on',x==='live');$('tRep').classList.toggle('on',x==='rep');
  clearInterval(timer);timer=setInterval(anim,x==='rep'?60:700);paused=false;$('play').textContent='❚❚';
- if(x==='rep'){startReplay();nextDay()}else{view=null;refresh()}}
+ if(x==='rep'){startReplay();nextDay()}else{showLive();refresh()}}
 $('tLive').onclick=()=>setMode('live');$('tRep').onclick=()=>setMode('rep');
 $('play').onclick=()=>{paused=!paused;$('play').textContent=paused?'▶':'❚❚'};
 $('rs').onclick=()=>$('rsok').hidden=false;
-$('rsok').onclick=()=>{live=fresh(new Date().toISOString().slice(0,10));save();$('rsok').hidden=true;setMode('live')};
+$('rsok').onclick=()=>{COINS.forEach(c=>{lives[c]=fresh(today());save(c)});$('rsok').hidden=true;setMode('live')};
 refresh();setInterval(refresh,10000);
+</script><script>
+/* رادار الحيتان */
+(()=>{
+const BIG={BTC:5e5,ETH:3e5,BNB:15e4,SOL:15e4,XRP:15e4,ADA:75e3,DOGE:75e3,AVAX:75e3,LINK:75e3,LTC:75e3,DOT:75e3,TRX:75e3,SUI:75e3,NEAR:75e3,APT:75e3};
+const WIN=3e5,SIZE=.10,TP=.04,SL=.02,HOLD=36e5,MAXPOS=3,COOL=18e5,COST=.0015;
+let W={cash:1000,pos:{},done:[],cool:{},day:'',dayStart:1000};
+try{const x=JSON.parse(localStorage.getItem('whale'));if(x&&x.pos)W=Object.assign(W,x)}catch(e){}
+const keep=()=>{try{localStorage.setItem('whale',JSON.stringify(W))}catch(e){}};
+const last={},seen={},big=[],buf={};let sock=null,got=0;
+const short=x=>x>=1e6?'$'+(x/1e6).toFixed(2)+'M':'$'+Math.round(x/1e3)+'K';
+const hm=t=>new Date(t).toLocaleTimeString('en-GB');
+const equity=()=>W.cash+Object.entries(W.pos).reduce((a,[c,p])=>a+p.usd*((last[c]||p.entry)/p.entry),0);
+function flow(c,now){const l=big.filter(t=>t.c===c&&now-t.at<WIN);let b=0,sl=0,n=0;l.forEach(t=>{if(t.sell)sl+=t.usd;else{b+=t.usd;n++}});return{b,s:sl,n}}
+function exit(c,price,why){const p=W.pos[c],back=p.usd*(price/p.entry)*(1-COST),pnl=back-p.usd/(1-COST);
+ W.cash+=back;delete W.pos[c];W.cool[c]=Date.now();W.done.push({c,pnl,why,at:Date.now()});W.done=W.done.slice(-200);keep()}
+function signal(c){const now=Date.now(),f=flow(c,now),day=new Date().toISOString().slice(0,10);
+ if(W.day!==day){W.day=day;W.dayStart=equity()}
+ if(f.n<3||f.b-f.s<3*BIG[c]||f.b<2*f.s)return;
+ if(W.pos[c]||Object.keys(W.pos).length>=MAXPOS||now-(W.cool[c]||0)<COOL||equity()<=W.dayStart*.97)return;
+ const usd=Math.min(equity()*SIZE,W.cash);if(usd<10)return;
+ W.cash-=usd;W.pos[c]={usd:usd*(1-COST),entry:last[c],at:now,flow:f.b};keep()}
+function check(c){const p=W.pos[c];if(!p||!last[c])return;const ch=last[c]/p.entry-1;
+ if(ch>=TP)exit(c,last[c],'هدف الربح');else if(ch<=-SL)exit(c,last[c],'وقف الخسارة');else if(Date.now()-p.at>=HOLD)exit(c,last[c],'انتهت الساعة')}
+function flush(k){const t=buf[k];delete buf[k];if(t.usd>=BIG[t.c]){big.unshift(t);if(big.length>3000)big.pop();if(!t.sell)signal(t.c)}}
+function onTrade(d){const c=d.s.replace('USDT','');if(!BIG[c])return;const price=+d.p;last[c]=price;got=Date.now();check(c);
+ /* أمر كبير واحد يتجزأ على عدة أسعار في نفس اللحظة: نجمعه */
+ const k=c+d.T+d.m;if(!buf[k]){buf[k]={c,usd:0,sell:d.m,price,at:Date.now()};setTimeout(()=>flush(k),300)}buf[k].usd+=price*+d.q}
+function connect(){if(sock&&sock.readyState<2)return;
+ sock=new WebSocket('wss://data-stream.binance.vision/stream?streams='+Object.keys(BIG).map(c=>c.toLowerCase()+'usdt@aggTrade').join('/'));
+ sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.data)onTrade(m.data)};
+ sock.onclose=()=>setTimeout(connect,3000)}
+function draw(){const now=Date.now();
+ $('wsSt').textContent=now-got<15000?'● يراقب':'غير متصل، أعيد المحاولة';
+ $('wFeed').innerHTML=big.slice(0,8).map(t=>`<div class="row"><span><b style="color:var(${t.sell?'--pink':'--teal'})">${t.sell?'بيع':'شراء'}</b> ${t.c}</span><span class="n">${short(t.usd)} · ${hm(t.at)}</span></div>`).join('')||'<div class="note">ننتظر صفقة كبيرة...</div>';
+ const rows=Object.keys(BIG).map(c=>({c,...flow(c,now)})).filter(f=>f.b+f.s>0).sort((a,b)=>(b.b-b.s)-(a.b-a.s)).slice(0,8);
+ $('wFlow').innerHTML=rows.map(f=>{const net=f.b-f.s;return `<div class="row"><span><b>${f.c}</b> <span class="note">${f.n} شراء</span></span><b class="n" style="color:var(${net>=0?'--teal':'--pink'})">${net>=0?'+':'-'}${short(Math.abs(net))}</b></div>`}).join('')||'<div class="note">لا شيء بعد.</div>';
+ Object.keys(W.pos).forEach(check);
+ $('wEq').textContent=money(equity(),2);
+ $('wPos').innerHTML=Object.entries(W.pos).map(([c,p])=>{const ch=(last[c]||p.entry)/p.entry-1;return `<div class="row"><span>🐋 <b>${c}</b> دخول ${px(p.entry)}</span><b class="n" style="color:var(${ch>=0?'--teal':'--pink'})">${pc(ch,2)}</b></div>`}).join('')||'<div class="row"><span class="note">لا مراكز مفتوحة.</span></div>';
+ const n=W.done.length,w=W.done.filter(t=>t.pnl>0).length,sum=W.done.reduce((a,t)=>a+t.pnl,0);
+ $('wStats').innerHTML=`<div class="row"><span>صفقات مغلقة: <b>${n}</b> · رابحة: <b>${w}</b></span><span class="n">${sum<0?'-':'+'}${money(Math.abs(sum),2)}</span></div>`;
+ $('wLog').innerHTML=W.done.slice(-5).reverse().map(t=>`<div class="row"><span class="note">${hm(t.at)} ${t.c} · ${t.why}</span><span class="n" style="color:var(${t.pnl>0?'--teal':'--pink'})">${t.pnl<0?'-':'+'}${money(Math.abs(t.pnl),2)}</span></div>`).join('')}
+$('rsok').addEventListener('click',()=>{W={cash:1000,pos:{},done:[],cool:{},day:'',dayStart:1000};keep()});
+connect();setInterval(draw,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()});
+})();
 </script></body></html>
