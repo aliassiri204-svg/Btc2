@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عقل البيتكوين</title>
+<style>
+body{margin:0;background:#eef2f1;color:#14201f;font:14px/1.6 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:12px}
+*{box-sizing:border-box}
+.c{background:#fff;border:1px solid #d3dcda;border-radius:12px;padding:12px;margin-bottom:10px}
+h1{margin:0;font-size:22px}h1 b{color:#e08700}.m{color:#5d6b69;font-size:12px}
+.s{display:grid;grid-template-columns:2fr 1fr 1fr;text-align:center;margin-top:8px}.s b{display:block;font:700 20px ui-monospace,monospace;direction:ltr}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.a{background:#fff;border:1.5px dashed #c5d0ce;border-radius:10px;padding:8px;transition:.25s}.a b{display:block;color:var(--k)}.a span{font-size:16px}
+.a.on{border-color:var(--k);box-shadow:0 0 12px var(--k)}
+svg{width:100%;display:block;direction:ltr}
+button{font:inherit;border:1px solid #d3dcda;background:#fff;color:#14201f;border-radius:8px;padding:8px 14px}
+.l{border-bottom:1px solid #e3e9e8;padding:6px 0}
+</style></head><body><main>
+<div class="c"><h1>عقل <b>البيتكوين</b></h1><div class="m" id="st">جاري تحميل الأسعار...</div>
+<div class="s"><div><b id="eq">-</b>الرصيد الوهمي</div><div><b id="nb">0</b>شراء</div><div><b id="ns">0</b>بيع</div></div></div>
+<div class="g" id="ag"></div>
+<div class="c"><svg id="ch" viewBox="0 0 320 150"></svg><div class="m">آخر 120 يوماً. الأسود: السعر. البنفسجي: متوسط 20. المتقطع: متوسط 100.</div></div>
+<div class="c"><b>الآن:</b> <span id="why">-</span></div>
+<div class="c"><b>السجل</b><div id="log"></div></div>
+<button id="rs">ابدأ من جديد</button> <button id="rsok" hidden>تأكيد: امسح السجل</button>
+<p class="m">مال وهمي، ولا يرسل أي أوامر لأي منصة. الاحتمالات تقديرات من نموذج وليست نصيحة مالية. لم يثبت أن هذه القواعد تربح. يعمل فقط والصفحة مفتوحة، والسجل محفوظ في هذا المتصفح.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const C={risk:.02,max:.5,crash:.05,daily:.03,dd:.15,band:.05,fee:.001,slip:.0005,move:.08,cash:1000};
+const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+const fresh=()=>({cash:C.cash,btc:0,trades:[],started:new Date().toISOString().slice(0,10)});
+let S=fresh(),M=null,price=null,busy=false;
+try{S=JSON.parse(localStorage.getItem('btcbrain'))||S}catch(e){}
+const save=()=>{try{localStorage.setItem('btcbrain',JSON.stringify(S))}catch(e){}};
+const money=(x,d=0)=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path,{cache:'no-store'});if(r.ok)return await r.json();err=r.status}catch(e){err=e}}throw err}
+const ema=(a,n)=>{const k=2/(n+1);let e=a[0];return a.map(x=>e+=k*(x-e))};
+/* ملاءمة توزيع باريتو المعمم بطريقة العزوم الموزونة */
+function gpd(x){const a=[...x].sort((m,n)=>m-n),u=a[Math.floor(.9*(a.length-1))],y=a.filter(v=>v>u).map(v=>v-u),n=y.length;
+ let a0=0,a1=0;y.forEach((v,i)=>{a0+=v/n;a1+=v*(n-1-i)/(n-1)/n});
+ const xi=2-a0/(a0-2*a1),b=2*a0*a1/(a0-2*a1),rate=n/a.length;
+ const prob=z=>{if(z<=u)return a.filter(v=>v>z).length/a.length;if(Math.abs(xi)<1e-6)return rate*Math.exp(-(z-u)/b);const t=1+xi*(z-u)/b;return t>0?rate*t**(-1/xi):0};
+ const v=u+(Math.abs(xi)<1e-6?-b*Math.log(.01/rate):b/xi*((.01/rate)**-xi-1));
+ return{prob,es:(v+b-xi*u)/(1-xi)}}
+function analyze(close){const ret=close.slice(1).map((x,i)=>Math.log(x/close[i]));
+ let v=ret[0]**2;const z=[];ret.forEach((r,i)=>{if(i>=30)z.push(-r/Math.sqrt(v));if(i)v=.94*v+.06*r*r});
+ const sig=Math.sqrt(v),g=gpd(z.slice(-1000)),p=g.prob(-Math.log(1-C.move)/sig),es=1-Math.exp(-g.es*sig);
+ const f=ema(close,20),s=ema(close,100),m12=ema(close,12),m26=ema(close,26),m=m12.map((x,i)=>x-m26[i]),sg=ema(m,9);
+ let u=0,d=0;close.forEach((x,i)=>{if(!i)return;const c=x-close[i-1];if(i==1){u=Math.max(c,0);d=Math.max(-c,0)}else{u+=(Math.max(c,0)-u)/14;d+=(Math.max(-c,0)-d)/14}});
+ const n=close.length-1,rsi=100*u/(u+d),why=[];
+ if(!(f[n]>s[n]))why.push('الاتجاه نازل');if(!(m[n]>sg[n]))why.push('الزخم ضعيف');if(!(rsi<80))why.push('الصعود مبالغ فيه');if(p>C.crash)why.push('خطر الانهيار مرتفع');
+ return{close,f,s,p,es,why,up:f[n]>s[n],target:why.length?0:Math.min(C.max,C.risk/es)}}
+function limits(eq,day,target){if(S.peak===undefined){S.peak=eq;S.halted=false}
+ if(S.day!==day){S.day=day;S.dayStart=eq;S.blocked=false}
+ S.peak=Math.max(S.peak,eq);if(eq<=S.peak*(1-C.dd))S.halted=true;if(eq<=S.dayStart*(1-C.daily))S.blocked=true;
+ return S.halted||S.blocked?0:target}
+async function tick(){if(busy)return;busy=true;
+ try{const day=new Date().toISOString().slice(0,10);
+  if(!M||M.day!==day){const k=(await get('/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000')).filter(r=>r[6]<Date.now());
+   const last=new Date(k[k.length-1][0]).toISOString().slice(0,10),want=new Date(Date.now()-864e5).toISOString().slice(0,10);
+   if(last!==want)throw 'stale';
+   M=analyze(k.map(r=>+r[4]));M.day=day}
+  price=+(await get('/api/v3/ticker/price?symbol=BTCUSDT')).price;
+  let eq=S.cash+S.btc*price;const target=limits(eq,day,M.target),cur=S.btc*price/eq;
+  const why=S.halted?'الإيقاف الطارئ مفعّل':S.blocked?'تجاوز حد الخسارة اليومي':M.why.join('، ')||'الشروط متحققة';
+  if(Math.abs(target-cur)>C.band||(target===0&&cur>.001)){const delta=(target-cur)*eq;
+   if(delta>0){const spend=Math.min(delta,S.cash);S.cash-=spend;S.btc+=spend*(1-C.fee)/(price*(1+C.slip))}
+   else{const q=target?Math.min(-delta/price,S.btc):S.btc;S.btc-=q;S.cash+=q*price*(1-C.slip)*(1-C.fee)}
+   S.trades.push([day,delta>0?'شراء':'بيع',Math.round(price),why]);eq=S.cash+S.btc*price}
+  save();render(eq,why)}
+ catch(e){$('st').textContent='تعذر جلب الأسعار. سأحاول مرة أخرى بعد دقيقة.'}
+ busy=false}
+const A=[['الماسح','#e08700'],['الاتجاه','#6741d9'],['حارس الخطر','#c92a2a'],['الحجم','#1971c2'],['المنفذ','#087f5b'],['المسجل','#d9480f']];
+$('ag').innerHTML=A.map((a,i)=>`<div class="a" style="--k:${a[1]}"><b>${a[0]}</b><span id="o${i}">-</span></div>`).join('');
+let k=0;setInterval(()=>{[...$('ag').children].forEach((e,i)=>e.classList.toggle('on',i===k));k=(k+1)%A.length},600);
+function render(eq,why){const p=M.p;
+ $('st').textContent='● مباشر · آخر تحديث '+new Date().toLocaleTimeString('en-GB')+' · بدأ '+S.started;
+ $('eq').textContent=money(eq,2);$('nb').textContent=S.trades.filter(t=>t[1]==='شراء').length;$('ns').textContent=S.trades.filter(t=>t[1]==='بيع').length;
+ [money(price),M.up?'طالع':'نازل',(p>.05?'خطير ':p>.01?'انتبه ':'هادئ ')+(p*100).toFixed(1)+'%',M.target?(M.target*100).toFixed(0)+'%':'لا يشتري','في BTC: '+(S.btc*price/eq*100).toFixed(0)+'%',S.trades.length+' سطر'].forEach((v,i)=>$('o'+i).textContent=v);
+ $('why').textContent=why;
+ const n=M.close.length,cut=a=>a.slice(n-120),all=cut(M.close).concat(cut(M.f),cut(M.s)),lo=Math.min(...all),hi=Math.max(...all);
+ const line=(a,c,x)=>`<polyline fill="none" stroke="${c}" ${x} points="${cut(a).map((v,i)=>(6+i*(254/119))+','+(138-(v-lo)/(hi-lo)*124)).join(' ')}"/>`;
+ $('ch').innerHTML=line(M.s,'#5d6b69','stroke-dasharray="4 4"')+line(M.f,'#6741d9','stroke-width="1.5"')+line(M.close,'#14201f','stroke-width="2"')+`<text x="264" y="18" font-size="10" fill="#5d6b69">${money(hi)}</text><text x="264" y="140" font-size="10" fill="#5d6b69">${money(lo)}</text>`;
+ $('log').innerHTML=S.trades.slice(-8).reverse().map(t=>`<div class="l">${t[0]} <b>${t[1]}</b> عند ${money(t[2])}<div class="m">${t[3]}</div></div>`).join('')||'<div class="m">لا صفقات بعد. المساعد ينتظر.</div>'}
+$('rs').onclick=()=>$('rsok').hidden=false;
+$('rsok').onclick=()=>{S=fresh();save();$('rsok').hidden=true;tick()};
+tick();setInterval(tick,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+</script></body></html>
