@@ -50,6 +50,8 @@ svg{width:100%;display:block;direction:ltr}
 @media(min-width:860px){.grid{grid-template-columns:270px minmax(0,1fr)}.agents{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
+<div id="alert" hidden role="alert" style="position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:#45c9ac;color:#04201a;border-radius:14px;padding:14px;box-shadow:0 0 30px #45c9ac"></div>
+<button id="bell" class="reset" style="padding:12px;font-size:15px;font-weight:700;color:var(--gold);border-color:var(--gold)">🔔 فعّل تنبيه الحيتان (صوت + شاشة مضاءة)</button>
 <header class="c">
 <button id="play" aria-label="إيقاف أو تشغيل الحركة">❚❚</button>
 <div><h1>عقل <span>العملات</span></h1><div id="st">جاري تحميل الأسعار...</div><span class="chip" id="task">-</span></div>
@@ -57,10 +59,13 @@ svg{width:100%;display:block;direction:ltr}
 <svg viewBox="0 0 160 26" style="width:160px"><polyline id="spark" fill="none" stroke="#45c9ac" stroke-width="1.5"/></svg></div>
 </header>
 <div class="tabs"><button id="tLive" class="on">● مباشر الآن</button><button id="tRep">⏪ إعادة آخر سنة</button></div>
+<section class="c"><div class="h"><span>🔎 ابحث عن عملة</span><span id="qSt"></span></div>
+<input id="q" type="search" placeholder="اكتب رمز العملة، مثل PEPE أو SHIB" autocomplete="off" autocapitalize="characters" dir="auto" style="width:100%;font-size:16px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+<div id="found"></div><button class="reset" id="drop" hidden style="margin-top:8px"></button></section>
 <section class="c"><div class="h"><span>السوق · اضغط على عملة</span><span>حساب مستقل لكل عملة</span></div><div style="overflow-x:auto"><table><thead><tr><th>العملة</th><th>السعر</th><th>الخطر</th><th>القرار</th><th>الحساب</th></tr></thead><tbody id="market"></tbody></table></div></section>
 <section class="c" id="whales">
-<div class="h"><span>🐋 رادار الحيتان · ١٥ عملة</span><span id="wsSt">جاري الاتصال...</span></div>
-<div class="note">صفقة "كبيرة": من ٥٠٠ ألف$ في BTC، و٣٠٠ ألف$ في ETH، و١٥٠ ألف$ في BNB وSOL وXRP، و٧٥ ألف$ في الباقي.</div>
+<div class="h"><span>🐋 رادار الحيتان · <span id="wCount">١٥ عملة</span></span><span id="wsSt">جاري الاتصال...</span></div>
+<div class="note">صفقة "كبيرة": من ٥٠٠ ألف$ في BTC، و٣٠٠ ألف$ في ETH، و١٥٠ ألف$ في BNB وSOL وXRP، و٧٥ ألف$ في باقي القائمة الأساسية، و٥٠ ألف$ في العملات التي تضيفها بالبحث.</div>
 <div class="right two" style="margin-top:8px">
 <div><div class="h"><span>آخر الصفقات الكبيرة</span></div><div id="wFeed"></div></div>
 <div><div class="h"><span>صافي الحيتان · آخر ٥ دقائق</span></div><div id="wFlow"></div></div></div>
@@ -91,8 +96,10 @@ svg{width:100%;display:block;direction:ltr}
 const $=i=>document.getElementById(i);
 const C={risk:.02,max:.5,crash:.05,daily:.03,dd:.15,band:.05,fee:.001,slip:.0005,move:.08,cash:1000};
 const HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
-const COINS=['BTC','ETH','BNB','SOL','XRP','ADA'];
-const px=x=>money(x,x>=1000?0:x>=1?2:4);
+const BASE=['BTC','ETH','BNB','SOL','XRP','ADA'];
+let EXTRA=[];try{EXTRA=(JSON.parse(localStorage.getItem('extraCoins'))||[]).filter(c=>/^[A-Z0-9]{1,15}$/.test(c)&&!BASE.includes(c))}catch(e){}
+const COINS=[...BASE,...EXTRA],short_={};
+const px=x=>money(x,x>=1000?0:x>=1?2:x>=.01?4:8);
 const money=(x,d=0)=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=(x,d=1)=>(x*100).toFixed(d)+'%';
 async function get(path){let err;for(const h of HOSTS){try{const r=await fetch(h+path,{cache:'no-store'});if(r.ok)return await r.json();err=r.status}catch(e){err=e}}throw err}
@@ -181,22 +188,40 @@ function anim(){if(!view||paused)return;
 async function candles(c,day){if(D[c]&&D[c].day===day)return;
  const rows=(await get('/api/v3/klines?symbol='+c+'USDT&interval=1d&limit=1000')).filter(r=>r[6]<Date.now());
  if(new Date(rows[rows.length-1][0]).toISOString().slice(0,10)!==new Date(Date.now()-864e5).toISOString().slice(0,10))throw 'stale';
- const close=rows.map(r=>+r[4]);D[c]={day,close,dates:rows.map(r=>new Date(r[0]).toISOString().slice(0,10)),M:measure(analyze(close))}}
-async function refresh(){if(busy)return;busy=true;const day=today();checks++;
+ const close=rows.map(r=>+r[4]);if(close.length<400){short_[c]=close.length;throw 'short'}D[c]={day,close,dates:rows.map(r=>new Date(r[0]).toISOString().slice(0,10)),M:measure(analyze(close))}}
+let again=false;async function refresh(){if(busy){again=true;return}busy=true;const day=today();checks++;
  await Promise.all(COINS.map(async c=>{try{await candles(c,day);
    const price=+(await get('/api/v3/ticker/price?symbol='+c+'USDT')).price,d=D[c],S=lives[c],r=engine(S,d.M,price,day);
    S.hist=(S.hist||[]).concat(r.eq).slice(-120);save(c);
    views[c]={S,r,M:d.M,price,series:d.close.slice(-89).concat(price),stamp:new Date().toLocaleTimeString('en-GB'),count:checks}}
   catch(e){delete views[c]}}));
- market();if(mode==='live')showLive();busy=false}
-function showLive(){const v=views[cur];if(!v){view=null;$('st').textContent='تعذر جلب أسعار '+cur+'، أعيد المحاولة...';return}
+ market();if(mode==='live')showLive();busy=false;if(again){again=false;refresh()}}
+function showLive(){const v=views[cur];document.querySelector('.grid').style.opacity=v?1:.25;
+ if(!v){view=null;$('eq').textContent='-';$('st').textContent=short_[cur]?cur+' جديدة: تاريخها '+short_[cur]+' يوماً فقط، لا يكفي لتقدير الخطر':'جاري جلب '+cur+'...';return}
  view=v;$('st').textContent='● '+cur+' مباشر · '+v.stamp;$('clock').textContent=v.stamp;paint()}
 function market(){$('tape').innerHTML=COINS.map(c=>{const v=views[c];if(!v)return `<button class="tick" data-c="${c}">${c}<br>...</button>`;
    const ch=v.price/D[c].close[D[c].close.length-1]-1;return `<button class="tick${c===cur?' on':''}" data-c="${c}"><b>${c}</b> <span style="color:var(${ch>=0?'--teal':'--pink'})">${ch>=0?'+':''}${pc(ch)}</span><br>${px(v.price)}</button>`}).join('');
- $('market').innerHTML=COINS.map(c=>{const v=views[c];if(!v)return `<tr data-c="${c}"><td>${c}</td><td colspan="4">تعذر الجلب</td></tr>`;
+ $('market').innerHTML=COINS.map(c=>{const v=views[c];if(!v)return `<tr data-c="${c}" class="${c===cur?'on':''}"><td><b>${c}</b></td><td colspan="4" style="color:var(--dim)">${short_[c]?'تاريخها قصير: لا تحليل':'تعذر الجلب'}</td></tr>`;
    const p=v.M.p;return `<tr data-c="${c}" class="${c===cur?'on':''}"><td><b>${c}</b></td><td class="n">${px(v.price)}</td><td style="color:var(${p>C.crash?'--pink':p>.01?'--gold':'--teal'})">${pc(p)}</td><td>${v.r.w>.001?'مالك '+pc(v.r.w,0):'ينتظر'}</td><td class="n">${money(v.r.eq)}</td></tr>`}).join('')}
-function pick(e){const t=e.target.closest('[data-c]');if(!t)return;cur=t.dataset.c;$('pair').textContent=cur+'/USDT';market();setMode(mode)}
+function pick(e){const t=e.target.closest('[data-c]');if(!t)return;cur=t.dataset.c;$('pair').textContent=cur+'/USDT';dropBtn();market();setMode(views[cur]?mode:'live')}
 $('tape').onclick=pick;$('market').onclick=pick;
+/* البحث في كل عملات Binance مقابل USDT */
+let ALL=null,loading=false;
+async function allCoins(){if(ALL||loading)return;loading=true;$('qSt').textContent='جاري تحميل القائمة...';
+ try{const t=await get('/api/v3/ticker/24hr');ALL=t.filter(x=>x.symbol.endsWith('USDT')&&x.count>0).map(x=>({c:x.symbol.slice(0,-4),p:+x.lastPrice,ch:+x.priceChangePercent,v:+x.quoteVolume})).filter(x=>/^[A-Z0-9]{1,15}$/.test(x.c)).sort((a,b)=>b.v-a.v);$('qSt').textContent=ALL.length+' عملة'}
+ catch(e){$('qSt').textContent='تعذر تحميل القائمة، اكتب مرة أخرى'}loading=false;search()}
+function search(){const q=$('q').value.trim().toUpperCase();if(!ALL||!q){$('found').innerHTML='';return}
+ const hit=ALL.filter(x=>x.c.includes(q)).sort((a,b)=>(b.c===q)-(a.c===q)||b.c.startsWith(q)-a.c.startsWith(q)).slice(0,8);
+ $('found').innerHTML=hit.map(x=>`<div class="row" data-add="${x.c}" style="cursor:pointer;padding:9px 0;border-bottom:1px solid var(--line)"><b>${x.c}</b><span class="n">${px(x.p)} <span style="color:var(${x.ch>=0?'--teal':'--pink'})">${x.ch>=0?'+':''}${x.ch.toFixed(1)}%</span></span><span style="color:var(--teal)">${COINS.includes(x.c)?'عرض':'＋ أضف'}</span></div>`).join('')||'<div class="note">لا توجد عملة بهذا الرمز على Binance مقابل USDT.</div>'}
+const keepExtra=()=>{try{localStorage.setItem('extraCoins',JSON.stringify(COINS.filter(c=>!BASE.includes(c))))}catch(e){}};
+function dropBtn(){$('drop').hidden=BASE.includes(cur);$('drop').textContent='احذف '+cur+' من قائمتي'}
+function choose(c){cur=c;$('pair').textContent=c+'/USDT';dropBtn();market();setMode('live')}
+$('q').onfocus=allCoins;$('q').oninput=()=>{allCoins();search()};
+$('found').onclick=e=>{const t=e.target.closest('[data-add]');if(!t)return;const c=t.dataset.add;
+ if(!COINS.includes(c)){COINS.push(c);lives[c]=load(c);keepExtra();window.watch&&window.watch(c)}
+ $('q').value='';$('found').innerHTML='';$('q').blur();choose(c)};
+$('drop').onclick=()=>{const c=cur,l=lives[c];if(l&&l.btc>0){$('drop').textContent='لا يمكن الحذف: فيها مركز وهمي مفتوح';return}
+ COINS.splice(COINS.indexOf(c),1);delete views[c];keepExtra();window.unwatch&&window.unwatch(c);choose('BTC')};
 /* إعادة العرض: نفس المحرك على آخر ٣٦٥ يوماً للعملة المختارة */
 function startReplay(){const i=D[cur].close.length-365;rep={i,S:fresh(D[cur].dates[i]),n:0}}
 function nextDay(){const kl=D[cur],i=rep.i;if(i>=kl.close.length){$('st').textContent='انتهت الإعادة. اضغط ⏪ لتبدأ من جديد';return false}
@@ -205,7 +230,7 @@ function nextDay(){const kl=D[cur],i=rep.i;if(i>=kl.close.length){$('st').textCo
  view={S:rep.S,r,M:m,price:p,series:kl.close.slice(i-89,i+1),stamp:day.slice(5),count:rep.n};
  $('st').textContent='⏪ '+cur+' · إعادة الماضي · '+day;$('clock').textContent=day;paint();return true}
 let timer=setInterval(anim,700);
-function setMode(x){if(x==='rep'&&!(D[cur]&&D[cur].close.length>500)){$('st').textContent='لا توجد بيانات كافية لإعادة '+cur;return}mode=x;k=0;lines=0;$('term').innerHTML='';
+function setMode(x){if(x==='rep'&&!(D[cur]&&D[cur].close.length>=765)){$('st').textContent='لا توجد بيانات كافية لإعادة '+cur;return}mode=x;k=0;lines=0;$('term').innerHTML='';
  $('tLive').classList.toggle('on',x==='live');$('tRep').classList.toggle('on',x==='rep');
  clearInterval(timer);timer=setInterval(anim,x==='rep'?60:700);paused=false;$('play').textContent='❚❚';
  if(x==='rep'){startReplay();nextDay()}else{showLive();refresh()}}
@@ -222,16 +247,35 @@ const WIN=3e5,SIZE=.10,TP=.04,SL=.02,HOLD=36e5,MAXPOS=3,COOL=18e5,COST=.0015;
 let W={cash:1000,pos:{},done:[],cool:{},day:'',dayStart:1000};
 try{const x=JSON.parse(localStorage.getItem('whale'));if(x&&x.pos)W=Object.assign(W,x)}catch(e){}
 const keep=()=>{try{localStorage.setItem('whale',JSON.stringify(W))}catch(e){}};
-const last={},seen={},big=[],buf={};let sock=null,got=0;
+const last={},seen={},big=[],buf={};
+const add=c=>{if(!BIG[c])BIG[c]=5e4};
+try{(JSON.parse(localStorage.getItem('whale'))||{pos:{}}).pos&&Object.keys(JSON.parse(localStorage.getItem('whale')).pos).forEach(add)}catch(e){}
+EXTRA.forEach(add);
+const count=()=>$('wCount').textContent=Object.keys(BIG).length+' عملة';
+window.watch=c=>{add(c);count();sock&&sock.close()};
+window.unwatch=c=>{if(!W.pos[c]&&BIG[c]===5e4){delete BIG[c];count();sock&&sock.close()}};
+setTimeout(count,0);let sock=null,got=0;
 const short=x=>x>=1e6?'$'+(x/1e6).toFixed(2)+'M':'$'+Math.round(x/1e3)+'K';
 const hm=t=>new Date(t).toLocaleTimeString('en-GB');
 const equity=()=>W.cash+Object.entries(W.pos).reduce((a,[c,p])=>a+p.usd*((last[c]||p.entry)/p.entry),0);
 function flow(c,now){const l=big.filter(t=>t.c===c&&now-t.at<WIN);let b=0,sl=0,n=0;l.forEach(t=>{if(t.sell)sl+=t.usd;else{b+=t.usd;n++}});return{b,s:sl,n}}
 function exit(c,price,why){const p=W.pos[c],back=p.usd*(price/p.entry)*(1-COST),pnl=back-p.usd/(1-COST);
  W.cash+=back;delete W.pos[c];W.cool[c]=Date.now();W.done.push({c,pnl,why,at:Date.now()});W.done=W.done.slice(-200);keep()}
+/* التنبيه */
+const told={};let audio=null,on=false,lock=null,hide=null;
+function beep(){if(!audio)return;[0,.25,.5].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880+d*600;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.22)})}
+async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+function notify(c,f){if(Date.now()-(told[c]||0)<COOL)return;told[c]=Date.now();
+ const a=$('alert');a.innerHTML=`<div style="font-size:20px;font-weight:800">🐋 حوت يشتري ${c}!</div><div>${f.n} مشتريات كبيرة بقيمة <b class="n">${short(f.b)}</b> مقابل بيع <b class="n">${short(f.s)}</b></div><div>السعر <b class="n">${px(last[c])}</b> · ${hm(Date.now())}</div><div style="font-size:12px">تنبيه وليس توصية شراء. اضغط للإغلاق.</div>`;
+ a.hidden=false;clearTimeout(hide);hide=setTimeout(()=>a.hidden=true,60000);if(on)beep()}
+$('alert').onclick=()=>$('alert').hidden=true;
+$('bell').onclick=()=>{on=true;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+ beep();awake();$('bell').textContent='🔔 التنبيه مفعّل · اترك الصفحة مفتوحة'};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on){awake();audio&&audio.resume()}});
 function signal(c){const now=Date.now(),f=flow(c,now),day=new Date().toISOString().slice(0,10);
  if(W.day!==day){W.day=day;W.dayStart=equity()}
  if(f.n<3||f.b-f.s<3*BIG[c]||f.b<2*f.s)return;
+ notify(c,f);
  if(W.pos[c]||Object.keys(W.pos).length>=MAXPOS||now-(W.cool[c]||0)<COOL||equity()<=W.dayStart*.97)return;
  const usd=Math.min(equity()*SIZE,W.cash);if(usd<10)return;
  W.cash-=usd;W.pos[c]={usd:usd*(1-COST),entry:last[c],at:now,flow:f.b};keep()}
